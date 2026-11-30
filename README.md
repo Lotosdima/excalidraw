@@ -1,3 +1,27 @@
+## Форк TutorFlow
+
+Это форк Excalidraw (лицензия MIT, файл `LICENSE` не меняем) для онлайн-доски TutorFlow (CRM для репетиторов):
+личная доска ученика, дальше формулы, PDF, линейка, клетка. Здесь живут правки, которых нет в настройках пакета.
+
+- Ветка `tutorflow` — наша рабочая. Ветка `master` — зеркало upstream, в неё ничего своего не коммитим. ⚠️ `tutorflow` начата от выпуска `v0.18.1` (тот же код, что пакет npm 0.18.1), а не от `master`: в `master` upstream — невыпущенная версия, которая зависит от неопубликованных подпакетов `@excalidraw/common`, `element`, `math`. Переход на новый выпуск — `git merge <тег выпуска upstream>`, а не `master`.
+- Обновление с upstream:
+  ```bash
+  git fetch upstream
+  git checkout master && git merge --ff-only upstream/master && git push origin master
+  git fetch upstream --tags
+  git checkout tutorflow && git merge v<новый выпуск>   # например v0.18.2; разрешить конфликты, проверить сборку
+  ```
+  После этого поднять тег.
+- Выпуск пакета: тег `tf-v<версия upstream>-tf.<N>`, например `tf-v0.18.1-tf.1`. Workflow
+  `.github/workflows/tutorflow-package.yml` собирает пакет, делает tgz и прикладывает его к GitHub Release
+  (в описании — sha256).
+- В tutor-crm зависимость:
+  `"@excalidraw/excalidraw": "https://github.com/Lotosdima/excalidraw/releases/download/<тег>/<файл>.tgz"`.
+  После смены адреса: `npm install` и коммит `package-lock.json`.
+- Версию фиксируем и обновляем только после проверки на стейджинге.
+
+---
+
 <a href="https://excalidraw.com/" target="_blank" rel="noopener">
   <picture>
     <source media="(prefers-color-scheme: dark)" alt="Excalidraw" srcset="https://excalidraw.nyc3.cdn.digitaloceanspaces.com/github/excalidraw_github_cover_2_dark.png" />

@@ -1,0 +1,62 @@
+name: TutorFlow package
+
+# Сборка пакета @excalidraw/excalidraw из форка TutorFlow.
+# Тег tf-v<версия upstream>-tf.<N> (например tf-v0.18.1-tf.1) -> tgz + GitHub Release.
+on:
+  push:
+    tags:
+      - "tf-v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 20.x
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+      - name: Build packages
+        # те же команды, что в корневом package.json (build:package → packages/excalidraw build:esm, как в выпуске v0.18.1)
+        run: yarn build:package
+      - name: Set version and pack
+        id: pack
+        working-directory: packages/excalidraw
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            VERSION="${GITHUB_REF_NAME#tf-v}"
+          else
+            VERSION="$(node -p "require('./package.json').version")-tf.dev.${GITHUB_RUN_NUMBER}"
+          fi
+          npm version "$VERSION" --no-git-tag-version
+          FILE="$(npm pack --silent | tail -n1)"
+          SHA="$(sha256sum "$FILE" | cut -d' ' -f1)"
+          echo "file=$FILE" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "$FILE sha256=$SHA"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: excalidraw-tutorflow-tgz
+          path: packages/excalidraw/${{ steps.pack.outputs.file }}
+      - name: Create GitHub Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            "packages/excalidraw/${{ steps.pack.outputs.file }}" \
+            --title "TutorFlow ${{ steps.pack.outputs.version }}" \
+            --notes "Пакет @excalidraw/excalidraw из форка TutorFlow, версия ${{ steps.pack.outputs.version }}.
+
+          Файл: ${{ steps.pack.outputs.file }}
+          sha256: ${{ steps.pack.outputs.sha }}
+
+          Зависимость в tutor-crm:
+          https://github.com/${{ github.repository }}/releases/download/${GITHUB_REF_NAME}/${{ steps.pack.outputs.file }}"
